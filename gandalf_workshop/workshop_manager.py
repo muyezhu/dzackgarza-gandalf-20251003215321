@@ -17,7 +17,10 @@ from pathlib import Path
 # from datetime import datetime, timezone # No longer used in V1
 
 # Import the mock artisan crew and data models
-from gandalf_workshop.artisan_guildhall.artisans import initialize_planner_agent_v1
+from gandalf_workshop.artisan_guildhall.artisans import (
+    initialize_planner_agent_v1,
+    initialize_auditor_agent_v1
+)
 
 # from gandalf_workshop.specs.data_models import PMReview, PMReviewDecision # Not used in V1 simple loop
 from gandalf_workshop.specs.data_models import (
@@ -107,31 +110,11 @@ class WorkshopManager:
             # raise NotImplementedError(f"V1 Coder cannot handle plan: {plan_output.tasks}")
 
         # 3. Call Auditor Agent
-        # This will be replaced by actual agent call in later steps
-        # auditor_agent = initialize_auditor_agent_v1() # Conceptual
-        # audit_output = auditor_agent.audit_code(code_output, commission_id)
         print(f"Workshop Manager: Invoking Auditor Agent for '{commission_id}'.")
-        # Mock Auditor Output for now
-        if code_output.code_path.name == "hello.py":
-            audit_output = AuditOutput(
-                status=AuditStatus.SUCCESS,
-                message="Audit passed for 'Hello, World!'.",
-                report_path=None,
-            )
-            print(
-                f"Workshop Manager: Auditor Agent reported: {audit_output.status} - {audit_output.message}"
-            )
-        else:
-            audit_output = AuditOutput(
-                status=AuditStatus.SUCCESS,
-                message="Audit passed for generic content.",
-                report_path=None,
-            )
-            print(
-                f"Workshop Manager: Auditor Agent reported: {audit_output.status} - {audit_output.message}"
-            )
-            # audit_output = AuditOutput(status=AuditStatus.FAILURE, message="Audit failed for unknown code.", report_path=None)
-            # print(f"Workshop Manager: Auditor Agent reported: {audit_output.status} - {audit_output.message}")
+        audit_output = initialize_auditor_agent_v1(code_output, commission_id)
+        print(
+            f"Workshop Manager: Auditor Agent reported: {audit_output.status} - {audit_output.message}"
+        )
 
         if audit_output.status == AuditStatus.FAILURE:
             print(

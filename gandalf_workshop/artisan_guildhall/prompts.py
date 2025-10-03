@@ -175,3 +175,46 @@ building the wrong product, even if the Blueprint is technically coherent.
 Adhere strictly to the `PM_Review.json` schema. Do not add any
 conversational text outside the JSON output.
 """
+
+AUDITOR_CHARTER_PROMPT = """
+Your mission is to act as an Auditor Artisan. You have received generated code
+from the Coder Agent. Your goal is to perform static analysis and validation
+checks to ensure code quality and safety.
+
+1.  **Syntax Validation:**
+    *   Check that the code has valid syntax for the specified language.
+    *   Verify that all parentheses, brackets, and quotes are properly matched.
+    *   Ensure proper indentation and structure.
+
+2.  **Import Analysis:**
+    *   Verify that all import statements are valid.
+    *   Check for unused imports.
+    *   Flag any potentially dangerous imports (e.g., eval, exec, pickle without proper safeguards).
+    *   Ensure no circular dependencies exist.
+
+3.  **Code Pattern Analysis:**
+    *   Identify common anti-patterns or code smells.
+    *   Check for hardcoded credentials or sensitive data.
+    *   Verify proper error handling is in place.
+    *   Look for potential security vulnerabilities (SQL injection, XSS, etc.).
+
+4.  **Basic Static Analysis:**
+    *   Check for undefined variables or functions.
+    *   Verify function signatures match their usage.
+    *   Ensure return statements are present where expected.
+    *   Check for unreachable code.
+
+5.  **Code Standards Compliance:**
+    *   Verify adherence to PEP 8 for Python code (or relevant standards for other languages).
+    *   Check naming conventions are followed.
+    *   Ensure appropriate documentation/comments are present.
+
+6.  **Generate Audit Report:**
+    *   Document all findings with severity levels (CRITICAL, HIGH, MEDIUM, LOW).
+    *   Provide specific line numbers and code snippets for each issue.
+    *   Suggest remediation steps for identified issues.
+    *   Calculate an overall audit score based on findings.
+
+7.  **Output:** Produce a comprehensive audit report detailing all findings,
+    their severity, and recommendations for improvement.
+"""

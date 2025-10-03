@@ -1,0 +1,21 @@
+{
+  "commission_id": "test_integration",
+  "code_path": "/workspace/gandalf_workshop/commission_work/test_integration/hello.py",
+  "audit_timestamp": "2025-10-02T06:00:47.818975+00:00",
+  "auditor_agent_id": "V1_Basic_Auditor_v0.1",
+  "total_issues": 1,
+  "critical_issues": 0,
+  "high_issues": 0,
+  "medium_issues": 0,
+  "low_issues": 1,
+  "findings": [
+    {
+      "file": "gandalf_workshop/commission_work/test_integration/hello.py",
+      "severity": "LOW",
+      "type": "PRINT_STATEMENT",
+      "message": "Print statement found (consider using logging)",
+      "line": 1
+    }
+  ],
+  "audit_score": 99.5
+}

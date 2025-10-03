@@ -1,0 +1,42 @@
+{
+  "commission_id": "test_commission_4",
+  "code_path": "/tmp/pytest-of-ubuntu/pytest-0/test_auditor_agent_with_hardco0/secrets.py",
+  "audit_timestamp": "2025-10-02T06:00:47.804518+00:00",
+  "auditor_agent_id": "V1_Basic_Auditor_v0.1",
+  "total_issues": 4,
+  "critical_issues": 1,
+  "high_issues": 3,
+  "medium_issues": 0,
+  "low_issues": 0,
+  "findings": [
+    {
+      "file": "/tmp/pytest-of-ubuntu/pytest-0/test_auditor_agent_with_hardco0/secrets.py",
+      "severity": "HIGH",
+      "type": "HARDCODED_API_KEY",
+      "message": "Potential hardcoded credential found",
+      "line": 4
+    },
+    {
+      "file": "/tmp/pytest-of-ubuntu/pytest-0/test_auditor_agent_with_hardco0/secrets.py",
+      "severity": "HIGH",
+      "type": "HARDCODED_SECRET",
+      "message": "Potential hardcoded credential found",
+      "line": 5
+    },
+    {
+      "file": "/tmp/pytest-of-ubuntu/pytest-0/test_auditor_agent_with_hardco0/secrets.py",
+      "severity": "CRITICAL",
+      "type": "HARDCODED_AWS_CREDENTIAL",
+      "message": "Potential hardcoded credential found",
+      "line": 6
+    },
+    {
+      "file": "/tmp/pytest-of-ubuntu/pytest-0/test_auditor_agent_with_hardco0/secrets.py",
+      "severity": "HIGH",
+      "type": "HARDCODED_SECRET",
+      "message": "Potential hardcoded credential found",
+      "line": 9
+    }
+  ],
+  "audit_score": 45.0
+}

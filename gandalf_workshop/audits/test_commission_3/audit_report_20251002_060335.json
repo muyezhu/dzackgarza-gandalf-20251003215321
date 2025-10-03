@@ -1,0 +1,49 @@
+{
+  "commission_id": "test_commission_3",
+  "code_path": "/tmp/pytest-of-ubuntu/pytest-3/test_auditor_agent_with_danger0/dangerous_imports.py",
+  "audit_timestamp": "2025-10-02T06:03:35.494771+00:00",
+  "auditor_agent_id": "V1_Basic_Auditor_v0.1",
+  "total_issues": 5,
+  "critical_issues": 0,
+  "high_issues": 2,
+  "medium_issues": 1,
+  "low_issues": 2,
+  "findings": [
+    {
+      "file": "/tmp/pytest-of-ubuntu/pytest-3/test_auditor_agent_with_danger0/dangerous_imports.py",
+      "severity": "HIGH",
+      "type": "DANGEROUS_IMPORT",
+      "message": "Potentially dangerous import: pickle",
+      "line": 2
+    },
+    {
+      "file": "/tmp/pytest-of-ubuntu/pytest-3/test_auditor_agent_with_danger0/dangerous_imports.py",
+      "severity": "MEDIUM",
+      "type": "DANGEROUS_IMPORT",
+      "message": "Potentially dangerous import: subprocess",
+      "line": 3
+    },
+    {
+      "file": "/tmp/pytest-of-ubuntu/pytest-3/test_auditor_agent_with_danger0/dangerous_imports.py",
+      "severity": "HIGH",
+      "type": "DANGEROUS_IMPORT",
+      "message": "Potentially dangerous import: os.system",
+      "line": 4
+    },
+    {
+      "file": "/tmp/pytest-of-ubuntu/pytest-3/test_auditor_agent_with_danger0/dangerous_imports.py",
+      "severity": "LOW",
+      "type": "UNUSED_IMPORT",
+      "message": "Unused import: subprocess",
+      "line": null
+    },
+    {
+      "file": "/tmp/pytest-of-ubuntu/pytest-3/test_auditor_agent_with_danger0/dangerous_imports.py",
+      "severity": "LOW",
+      "type": "UNUSED_IMPORT",
+      "message": "Unused import: system",
+      "line": null
+    }
+  ],
+  "audit_score": 76.0
+}
