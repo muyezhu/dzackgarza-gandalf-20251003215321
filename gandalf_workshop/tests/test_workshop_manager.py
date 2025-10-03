@@ -5,10 +5,12 @@ from unittest.mock import patch
 
 from gandalf_workshop.workshop_manager import WorkshopManager
 from gandalf_workshop.specs.data_models import (
-    PlanOutput,
     CodeOutput,
     AuditOutput,
     AuditStatus,
+)
+from gandalf_workshop.artisan_guildhall.artisans import (
+    initialize_auditor_agent_v1,
 )
 
 TEST_COMMISSION_ID = "test_v1_commission_001"
@@ -50,47 +52,11 @@ def test_workshop_manager_v1_initialization(manager):
     # V1 __init__ is very simple, mainly checking it doesn't error.
 
 
-@patch("gandalf_workshop.workshop_manager.initialize_planner_agent_v1")
-@patch(
-    "gandalf_workshop.workshop_manager.CodeOutput"
-)  # Still mocking CodeOutput as Coder is not yet real
-@patch(
-    "gandalf_workshop.workshop_manager.AuditOutput"
-)  # Still mocking AuditOutput as Auditor is not yet real
-def test_run_v1_commission_hello_world_success(
-    MockAuditOutput, MockCodeOutput, MockInitializePlannerV1, manager, capsys
-):
-    """
-    Tests the V1 commission workflow for a 'hello world' prompt,
-    mocking the planner agent call and subsequent agent outputs.
-    """
-    # Configure mocks
-    mock_plan_instance = PlanOutput(
-        tasks=["Create a Python file that prints 'Hello, World!'"]
-    )
-    MockInitializePlannerV1.return_value = mock_plan_instance
-
+def test_run_v1_commission_hello_world_success(manager, capsys):
+    """Tests the end-to-end V1 workflow for a 'hello world' prompt."""
+    result_path = manager.run_v1_commission(HELLO_WORLD_PROMPT, TEST_COMMISSION_ID)
     mock_code_path = Path(
         f"gandalf_workshop/commission_work/{TEST_COMMISSION_ID}/hello.py"
-    )
-    mock_code_instance = CodeOutput(
-        code_path=mock_code_path, message="Python 'Hello, World!' generated."
-    )
-    MockCodeOutput.return_value = (
-        mock_code_instance  # For when WorkshopManager instantiates it
-    )
-
-    mock_audit_instance = AuditOutput(
-        status=AuditStatus.SUCCESS, message="Audit passed for 'Hello, World!'."
-    )
-    MockAuditOutput.return_value = (
-        mock_audit_instance  # For when WorkshopManager instantiates it
-    )
-
-    result_path = manager.run_v1_commission(HELLO_WORLD_PROMPT, TEST_COMMISSION_ID)
-
-    MockInitializePlannerV1.assert_called_once_with(
-        HELLO_WORLD_PROMPT, TEST_COMMISSION_ID
     )
     assert result_path == mock_code_path
     assert result_path.exists()
@@ -116,47 +82,37 @@ def test_run_v1_commission_hello_world_success(
         planner_log_pattern, captured.out
     ), f"Expected planner log pattern not found in output. Pattern: {planner_log_pattern}\nOutput: {captured.out}"
     assert (
-        f"Workshop Manager: Coder Agent generated code at: {mock_code_instance.code_path}"
-        in captured.out
+        f"Workshop Manager: Coder Agent generated code at: {mock_code_path}" in captured.out
     )
-    assert (
-        f"Workshop Manager: Auditor Agent reported: {mock_audit_instance.status} - {mock_audit_instance.message}"
-        in captured.out
-    )
+    assert "Workshop Manager: Auditor Agent reported: AuditStatus.SUCCESS" in captured.out
+    assert "Syntax check passed for 1 Python file." in captured.out
     assert (
         f"===== V1 Workflow for Commission: {TEST_COMMISSION_ID} Completed Successfully ====="
         in captured.out
     )
 
 
-@patch("gandalf_workshop.workshop_manager.initialize_planner_agent_v1")
-@patch("gandalf_workshop.workshop_manager.CodeOutput")  # Still mocking CodeOutput
-@patch("gandalf_workshop.workshop_manager.AuditOutput")  # Still mocking AuditOutput
+@patch("gandalf_workshop.workshop_manager.initialize_auditor_agent_v1")
 def test_run_v1_commission_audit_failure(
-    MockAuditOutput, MockCodeOutput, MockInitializePlannerV1, manager, capsys
+    MockInitializeAuditor, manager, capsys
 ):
     """
     Tests the V1 commission workflow where the auditor reports a failure.
     """
-    mock_plan_instance = PlanOutput(tasks=["Some task"])
-    MockInitializePlannerV1.return_value = mock_plan_instance
-
     mock_code_path = Path(
         f"gandalf_workshop/commission_work/{TEST_COMMISSION_ID}/output.txt"
     )
-    mock_code_instance = CodeOutput(code_path=mock_code_path, message="Some code.")
-    MockCodeOutput.return_value = mock_code_instance
 
     mock_audit_failure_message = "Critical security flaw detected!"
     mock_audit_instance = AuditOutput(
         status=AuditStatus.FAILURE, message=mock_audit_failure_message
     )
-    MockAuditOutput.return_value = mock_audit_instance
+    MockInitializeAuditor.return_value = mock_audit_instance
 
     with pytest.raises(Exception) as excinfo:
         manager.run_v1_commission(OTHER_PROMPT, TEST_COMMISSION_ID)
 
-    MockInitializePlannerV1.assert_called_once_with(OTHER_PROMPT, TEST_COMMISSION_ID)
+    MockInitializeAuditor.assert_called_once()
     assert (
         f"Audit failed for commission '{TEST_COMMISSION_ID}': {mock_audit_failure_message}"
         in str(excinfo.value)
@@ -176,11 +132,8 @@ def test_run_v1_commission_audit_failure(
     )
 
 
-def test_run_v1_commission_other_prompt_mock_success(manager, capsys):
-    """
-    Tests V1 commission with a non-"hello world" prompt, relying on current mock success.
-    This test verifies the path for generic prompts in the current mock implementation.
-    """
+def test_run_v1_commission_other_prompt_success(manager, capsys):
+    """Tests the V1 workflow for a non-"hello world" prompt."""
     commission_id = "v1_non_hw_commission"
     other_prompt_work_dir = Path("gandalf_workshop/commission_work") / commission_id
 
@@ -198,13 +151,47 @@ def test_run_v1_commission_other_prompt_mock_success(manager, capsys):
             f"===== V1 Workflow for Commission: {commission_id} Completed Successfully ====="
             in captured.out
         )
+        assert "Workshop Manager: Auditor Agent reported: AuditStatus.SUCCESS" in captured.out
+        assert "Verified presence of 1 file." in captured.out
     finally:
         if other_prompt_work_dir.exists():
             shutil.rmtree(other_prompt_work_dir)
 
 
-# Future tests could involve patching the actual agent initialization functions
-# (e.g., initialize_planner_agent_v1) once they are implemented in artisans.py,
-# rather than patching the data models themselves.
-# For now, the direct patching of data model instantiation within run_v1_commission
-# is a workaround for the current direct instantiation in the manager.
+def test_initialize_auditor_agent_v1_valid_python(tmp_path):
+    """The auditor should succeed on syntactically valid Python code."""
+
+    code_file = tmp_path / "example.py"
+    code_file.write_text("print('ok')\n", encoding="utf-8")
+    code_output = CodeOutput(code_path=code_file, message="test")
+
+    audit_result = initialize_auditor_agent_v1(code_output, TEST_COMMISSION_ID)
+
+    assert audit_result.status == AuditStatus.SUCCESS
+    assert "Syntax check passed for 1 Python file." in audit_result.message
+    assert "Verified presence of 1 file." in audit_result.message
+
+
+def test_initialize_auditor_agent_v1_reports_syntax_error(tmp_path):
+    """The auditor should fail if Python code contains syntax errors."""
+
+    code_file = tmp_path / "broken.py"
+    code_file.write_text("def bad(:\n", encoding="utf-8")
+    code_output = CodeOutput(code_path=code_file, message="test")
+
+    audit_result = initialize_auditor_agent_v1(code_output, TEST_COMMISSION_ID)
+
+    assert audit_result.status == AuditStatus.FAILURE
+    assert "SyntaxError" in audit_result.message
+
+
+def test_initialize_auditor_agent_v1_missing_file(tmp_path):
+    """The auditor should fail gracefully if the expected file is missing."""
+
+    missing_file = tmp_path / "missing.py"
+    code_output = CodeOutput(code_path=missing_file, message="test")
+
+    audit_result = initialize_auditor_agent_v1(code_output, TEST_COMMISSION_ID)
+
+    assert audit_result.status == AuditStatus.FAILURE
+    assert str(missing_file) in audit_result.message

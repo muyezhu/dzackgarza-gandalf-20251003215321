@@ -18,16 +18,25 @@ they start a commission. Each function here would typically set up agents
 # Import necessary AI framework components here, e.g.:
 # from crewai import Agent, Task, Crew, Process
 
+import ast
 import yaml
 import logging
 from pathlib import Path
 from datetime import datetime, timezone
+from typing import List
 
 # from .prompts import (PLANNER_CHARTER_PROMPT, CODER_CHARTER_PROMPT,
 #                       GENERAL_INSPECTOR_CHARTER_PROMPT)
 # Import necessary AI framework components here, e.g.:
 # from crewai import Agent, Task, Crew, Process
-from gandalf_workshop.specs.data_models import PlanOutput, PMReview, PMReviewDecision
+from gandalf_workshop.specs.data_models import (
+    PlanOutput,
+    PMReview,
+    PMReviewDecision,
+    CodeOutput,
+    AuditOutput,
+    AuditStatus,
+)
 
 
 # Metaphor: These functions are like the Workshop Manager's assistants who
@@ -184,6 +193,93 @@ def initialize_planner_agent_v1(user_prompt: str, commission_id: str) -> PlanOut
         print(f"  V1 Planner: Generated generic plan for: {user_prompt[:50]}...")
 
     return plan
+
+
+def initialize_auditor_agent_v1(
+    code_output: CodeOutput, commission_id: str
+) -> AuditOutput:
+    """Runs a basic static audit over the coder's output for V1.
+
+    The V1 Auditor focuses on lightweight static validation:
+
+    * Confirms the generated file(s) exist.
+    * For Python sources, ensures they parse successfully via ``ast``.
+    * Flags empty files for non-Python artifacts.
+
+    Args:
+        code_output: The result from the Coder Agent containing the generated path.
+        commission_id: Unique identifier for the current commission.
+
+    Returns:
+        An ``AuditOutput`` describing the audit status and findings.
+    """
+
+    print(
+        "Artisan Assembly: V1 Basic Auditor Agent activated for commission "
+        f"'{commission_id}'."
+    )
+
+    code_path = code_output.code_path
+    if not code_path.exists():
+        message = f"Generated code not found at: {code_path}"
+        print(f"  V1 Auditor: {message}")
+        return AuditOutput(status=AuditStatus.FAILURE, message=message)
+
+    if code_path.is_file():
+        files_to_check: List[Path] = [code_path]
+    else:
+        files_to_check = [p for p in code_path.rglob("*") if p.is_file()]
+
+    issues: List[str] = []
+    python_files_checked = 0
+
+    for file_path in files_to_check:
+        if file_path.suffix == ".py":
+            python_files_checked += 1
+            try:
+                source = file_path.read_text(encoding="utf-8")
+            except OSError as exc:
+                issues.append(f"{file_path.name}: Unable to read file ({exc}).")
+                continue
+
+            try:
+                ast.parse(source, filename=str(file_path))
+            except SyntaxError as exc:
+                issues.append(
+                    "{}: SyntaxError at line {} - {}.".format(
+                        file_path.name, exc.lineno, exc.msg
+                    )
+                )
+        else:
+            try:
+                if file_path.stat().st_size == 0:
+                    issues.append(f"{file_path.name}: File is empty.")
+            except OSError as exc:
+                issues.append(f"{file_path.name}: Unable to access file metadata ({exc}).")
+
+    if issues:
+        message = "Audit failed: " + "; ".join(issues)
+        print(f"  V1 Auditor: {message}")
+        return AuditOutput(status=AuditStatus.FAILURE, message=message)
+
+    summary_parts: List[str] = []
+    if python_files_checked:
+        summary_parts.append(
+            "Syntax check passed for {} Python file{}.".format(
+                python_files_checked, "s" if python_files_checked != 1 else ""
+            )
+        )
+
+    total_files = len(files_to_check)
+    summary_parts.append(
+        "Verified presence of {} file{}.".format(
+            total_files, "s" if total_files != 1 else ""
+        )
+    )
+
+    message = " ".join(summary_parts)
+    print(f"  V1 Auditor: {message}")
+    return AuditOutput(status=AuditStatus.SUCCESS, message=message)
 
 
 def initialize_pm_review_crew(blueprint_path, commission_id, blueprint_version="1.0"):
