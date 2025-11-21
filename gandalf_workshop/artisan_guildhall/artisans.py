@@ -27,7 +27,13 @@ from datetime import datetime, timezone
 #                       GENERAL_INSPECTOR_CHARTER_PROMPT)
 # Import necessary AI framework components here, e.g.:
 # from crewai import Agent, Task, Crew, Process
-from gandalf_workshop.specs.data_models import PlanOutput, PMReview, PMReviewDecision
+from gandalf_workshop.specs.data_models import (
+    PlanOutput,
+    PMReview,
+    PMReviewDecision,
+    AuditOutput,
+    AuditStatus,
+)
 
 
 # Metaphor: These functions are like the Workshop Manager's assistants who
@@ -278,6 +284,45 @@ def initialize_pm_review_crew(blueprint_path, commission_id, blueprint_version="
 
     print(f"Artisan Assembly: PM Review Crew generated report: {review_file_path}")
     return review_file_path
+
+
+def initialize_auditor_agent_v1(file_path: Path) -> AuditOutput:
+    """
+    Initializes and runs a basic V1 Auditor Agent for static code checks.
+    For V1, this is a simple function that performs a hardcoded check.
+
+    Args:
+        file_path: The path to the file to be audited.
+
+    Returns:
+        An AuditOutput object.
+    """
+    print(f"Artisan Assembly: V1 Basic Auditor Agent activated for file: {file_path}")
+
+    try:
+        with open(file_path, "r") as f:
+            content = f.read()
+
+        # Simple check: Ensure the file contains a specific comment
+        if "# Simple check" in content:
+            status = AuditStatus.SUCCESS
+            message = "Audit PASSED. Required string '# Simple check' found."
+            print(f"  V1 Auditor: {message}")
+        else:
+            status = AuditStatus.FAILURE
+            message = "Audit FAILED. Required string '# Simple check' not found."
+            print(f"  V1 Auditor: {message}")
+
+    except FileNotFoundError:
+        status = AuditStatus.FAILURE
+        message = f"Audit FAILED. File not found at path: {file_path}"
+        print(f"  V1 Auditor: {message}")
+    except Exception as e:
+        status = AuditStatus.FAILURE
+        message = f"Audit FAILED. An unexpected error occurred: {e}"
+        print(f"  V1 Auditor: {message}")
+
+    return AuditOutput(status=status, message=message)
 
 
 # The __main__ block below was moved to a test in:
